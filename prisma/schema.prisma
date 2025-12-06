@@ -8,16 +8,27 @@ datasource db {
 }
 
 model Proposal {
-  id                String   @id @default(uuid())
-  cc_name           String
-  type              EventType
-  event_title       String
-  event_proposal    String   @db.Text
-  expected_capacity Int
-  duration          Int
-  submitted_by      String
-  created_at        DateTime @default(now())
-  updated_at        DateTime @updatedAt
+  id                       String   @id @default(uuid())
+  cc_name                  String
+  type                     EventType
+  event_title              String
+  event_proposal           String   @db.Text
+  expected_capacity        Int
+  duration                 Int
+  event_start_date         String
+  event_start_time         String
+  event_end_date           String
+  event_end_time           String
+  expected_sponsorship     Int
+  expected_prize_money     Int?
+  is_overnight             Boolean  @default(false)
+  poc_name                 String
+  poc_registration_number  String
+  poc_contact              String
+  collaborating_cc         String?
+  submitted_by             String
+  created_at               DateTime @default(now())
+  updated_at               DateTime @updatedAt
 
   @@map("proposals")
 }

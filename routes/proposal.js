@@ -55,55 +55,90 @@ router.get('/:id', authenticateToken, async (req, res) => {
   }
 });
 
+// Create a new proposal
 router.post('/', authenticateToken, async (req, res) => {
   try {
-    const { cc_name, type, event_title, event_proposal, expected_capacity, duration } = req.body;
+    const {
+      cc_name,
+      type,
+      event_title,
+      event_proposal,
+      expected_capacity,
+      duration,
+      event_start_date,
+      event_start_time,
+      event_end_date,
+      event_end_time,
+      expected_sponsorship,
+      expected_prize_money,
+      is_overnight,
+      poc_name,
+      poc_registration_number,
+      poc_contact,
+      collaborating_cc,
+    } = req.body;
 
-    if (!cc_name || !type || !event_title || !event_proposal || !expected_capacity || !duration) {
-      return res.status(400).json({
-        success: false,
-        message: 'Please provide all required fields'
-      });
+    // Validate required fields
+    if (
+      !cc_name ||
+      !type ||
+      !event_title ||
+      !event_proposal ||
+      !expected_capacity ||
+      !duration ||
+      !event_start_date ||
+      !event_start_time ||
+      !event_end_date ||
+      !event_end_time ||
+      expected_sponsorship === undefined ||
+      !poc_name ||
+      !poc_registration_number ||
+      !poc_contact
+    ) {
+      return res.status(400).json({ message: 'All required fields must be provided' });
     }
 
+    // Validate event type
     const validTypes = ['competition', 'hackathon', 'workshop', 'ted_talk'];
     if (!validTypes.includes(type)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid type. Must be one of: competition, hackathon, workshop, ted_talk'
-      });
+      return res.status(400).json({ message: 'Invalid event type' });
     }
 
-    if (isNaN(expected_capacity) || expected_capacity <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'Expected capacity must be a positive number'
-      });
+    // Validate contact number (should be 10 digits)
+    if (!/^\d{10}$/.test(poc_contact)) {
+      return res.status(400).json({ message: 'Contact number must be 10 digits' });
     }
 
-    const newProposal = await prisma.proposal.create({
+    const proposal = await prisma.proposal.create({
       data: {
         cc_name,
         type,
         event_title,
         event_proposal,
         expected_capacity: parseInt(expected_capacity),
-        duration,
-        submitted_by: req.user.email
-      }
+        duration: parseInt(duration),
+        event_start_date,
+        event_start_time,
+        event_end_date,
+        event_end_time,
+        expected_sponsorship: parseInt(expected_sponsorship),
+        expected_prize_money: expected_prize_money ? parseInt(expected_prize_money) : null,
+        is_overnight: is_overnight || false,
+        poc_name,
+        poc_registration_number,
+        poc_contact,
+        collaborating_cc: collaborating_cc || null,
+        submitted_by: req.user.email,
+      },
     });
 
     res.status(201).json({
-      success: true,
-      message: 'Proposal created successfully',
-      data: newProposal
+      message: 'Proposal submitted successfully',
+      proposal,
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({
-      success: false,
-      message: 'Error creating proposal'
-    });
+    console.error('Error creating proposal:', error);
+    res.status(500).json({ message: 'Error submitting proposal' });
   }
 });
 
