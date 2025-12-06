@@ -12,7 +12,6 @@ model Proposal {
   cc_name                  String
   type                     EventType
   event_title              String
-  event_proposal           String   @db.Text
   expected_capacity        Int
   duration                 Int
   event_start_date         String
@@ -26,6 +25,31 @@ model Proposal {
   poc_registration_number  String
   poc_contact              String
   collaborating_cc         String?
+  preferred_venue          String
+  
+  // Tech Competition & Hackathon fields
+  competition_description  String?  @db.Text
+  competition_structure    String?  @db.Text
+  competition_rules        String?  @db.Text
+  judgement_criteria       String?  @db.Text
+  faqs                     String?  @db.Text
+  team_size                String?
+  
+  // Workshop fields
+  workshop_description     String?  @db.Text
+  workshop_outcome         String?  @db.Text
+  workshop_type            String?
+  
+  // Tech Talk fields
+  tech_talk_description    String?  @db.Text
+  speaker_name             String?
+  
+  // Eligibility criteria
+  eligibility_first_year   Boolean  @default(false)
+  eligibility_second_year  Boolean  @default(false)
+  eligibility_third_year   Boolean  @default(false)
+  eligibility_fourth_year  Boolean  @default(false)
+  
   submitted_by             String
   created_at               DateTime @default(now())
   updated_at               DateTime @updatedAt
@@ -34,8 +58,8 @@ model Proposal {
 }
 
 enum EventType {
-  competition
+  tech_competition
   hackathon
   workshop
-  ted_talk
+  tech_talk
 }
