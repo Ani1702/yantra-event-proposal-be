@@ -3,6 +3,9 @@ FROM node:18-alpine AS builder
 
 WORKDIR /app
 
+# Install OpenSSL 1.1 compatibility (required for Prisma)
+RUN apk add --no-cache openssl1.1-compat
+
 # Copy package files
 COPY package*.json ./
 COPY prisma ./prisma/
@@ -13,13 +16,14 @@ RUN npm ci --only=production
 # Generate Prisma Client
 RUN npx prisma generate
 
+
 # Production stage
 FROM node:18-alpine
 
 WORKDIR /app
 
-# Install dumb-init for proper signal handling
-RUN apk add --no-cache dumb-init
+# Install dumb-init AND openssl1.1 compatibility
+RUN apk add --no-cache dumb-init openssl1.1-compat
 
 # Copy dependencies from builder
 COPY --from=builder /app/node_modules ./node_modules
@@ -37,7 +41,6 @@ USER nodejs
 
 EXPOSE 8080
 
-# Use dumb-init to handle signals properly
 ENTRYPOINT ["dumb-init", "--"]
 
 # Run migrations and start the application
