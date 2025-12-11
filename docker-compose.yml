@@ -9,23 +9,36 @@ services:
       - --entrypoints.web.address=:80
       - --entrypoints.websecure.address=:443
       - --providers.docker=true
-      - --certificatesresolvers.myresolver.acme.httpchallenge=true
-      - --certificatesresolvers.myresolver.acme.httpchallenge.entrypoint=web
-      - --certificatesresolvers.myresolver.acme.email=varshithisgod@gmail.com
-      - --certificatesresolvers.myresolver.acme.storage=/letsencrypt/acme.json
+      - --certificatesresolvers.letsencrypt.acme.httpchallenge=true
+      - --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web
+      - --certificatesresolvers.letsencrypt.acme.email=varshithisgod@gmail.com
+      - --certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json
     ports:
       - "80:80"
       - "443:443"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./letsencrypt:/letsencrypt
+    networks:
+      - proxy
     labels:
       - "traefik.enable=true"
+      
+      # HTTP → HTTPS redirect for dashboard
+      - "traefik.http.middlewares.traefik-https-redirect.redirectscheme.scheme=https"
       - "traefik.http.routers.traefik.rule=Host(`yantra.varshith.tech`) && PathPrefix(`/traefik-dashboard`)"
-      - "traefik.http.routers.traefik.entrypoints=websecure"
-      - "traefik.http.routers.traefik.tls.certresolver=myresolver"
-      - "traefik.http.routers.traefik.service=api@internal"
-      - "traefik.http.routers.traefik.middlewares=auth"
+      - "traefik.http.routers.traefik.entrypoints=web"
+      - "traefik.http.routers.traefik.middlewares=traefik-https-redirect"
+      
+      # HTTPS router for dashboard
+      - "traefik.http.routers.traefik-secure.rule=Host(`yantra.varshith.tech`) && PathPrefix(`/traefik-dashboard`)"
+      - "traefik.http.routers.traefik-secure.entrypoints=websecure"
+      - "traefik.http.routers.traefik-secure.tls=true"
+      - "traefik.http.routers.traefik-secure.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.traefik-secure.service=api@internal"
+      - "traefik.http.routers.traefik-secure.middlewares=auth"
+      
+      # Basic auth middleware
       - "traefik.http.middlewares.auth.basicauth.users=admin:$$apr1$$FxDhBTUz$$vIKCRLxbear.SBFt5s/Ew/"
   app:
     build:
@@ -47,12 +60,12 @@ services:
 
       # HTTP → HTTPS redirect for app
       - "traefik.http.middlewares.app-https-redirect.redirectscheme.scheme=https"
-      - "traefik.http.routers.app.entrypoints=http"
+      - "traefik.http.routers.app.entrypoints=web"
       - "traefik.http.routers.app.rule=Host(`api.${DOMAIN}`)"
       - "traefik.http.routers.app.middlewares=app-https-redirect"
 
       # HTTPS router
-      - "traefik.http.routers.app-secure.entrypoints=https"
+      - "traefik.http.routers.app-secure.entrypoints=websecure"
       - "traefik.http.routers.app-secure.rule=Host(`api.${DOMAIN}`)"
       - "traefik.http.routers.app-secure.tls=true"
       - "traefik.http.routers.app-secure.tls.certresolver=letsencrypt"
