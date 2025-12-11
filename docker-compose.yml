@@ -61,12 +61,12 @@ services:
       # HTTP → HTTPS redirect for app
       - "traefik.http.middlewares.app-https-redirect.redirectscheme.scheme=https"
       - "traefik.http.routers.app.entrypoints=web"
-      - "traefik.http.routers.app.rule=Host(`api.${DOMAIN}`)"
+      - "traefik.http.routers.app.rule=Host(`yantra.varshith.tech`)"
       - "traefik.http.routers.app.middlewares=app-https-redirect"
 
       # HTTPS router
       - "traefik.http.routers.app-secure.entrypoints=websecure"
-      - "traefik.http.routers.app-secure.rule=Host(`api.${DOMAIN}`)"
+      - "traefik.http.routers.app-secure.rule=Host(`yantra.varshith.tech`)"
       - "traefik.http.routers.app-secure.tls=true"
       - "traefik.http.routers.app-secure.tls.certresolver=letsencrypt"
       - "traefik.http.routers.app-secure.service=app"
