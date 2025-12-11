@@ -24,23 +24,20 @@ services:
     labels:
       - "traefik.enable=true"
       
-      # Redirect HTTP → HTTPS
+      # HTTP → HTTPS redirect for dashboard
       - "traefik.http.middlewares.traefik-https-redirect.redirectscheme.scheme=https"
+      - "traefik.http.routers.traefik.rule=Host(`yantra.varshith.tech`) && PathPrefix(`/dashboard`)"
       - "traefik.http.routers.traefik.entrypoints=web"
-      - "traefik.http.routers.traefik.rule=Host(`yantra.varshith.tech`) && PathPrefix(`/traefik-dashboard`)"
       - "traefik.http.routers.traefik.middlewares=traefik-https-redirect"
-
-      # Strip /traefik-dashboard
-      - "traefik.http.middlewares.dashboard-strip.stripprefix.prefixes=/traefik-dashboard"
-
-      # HTTPS router
+      
+      # HTTPS router for dashboard
+      - "traefik.http.routers.traefik-secure.rule=Host(`yantra.varshith.tech`) && PathPrefix(`/dashboard`)"
       - "traefik.http.routers.traefik-secure.entrypoints=websecure"
-      - "traefik.http.routers.traefik-secure.rule=Host(`yantra.varshith.tech`) && PathPrefix(`/traefik-dashboard`)"
       - "traefik.http.routers.traefik-secure.tls=true"
       - "traefik.http.routers.traefik-secure.tls.certresolver=letsencrypt"
       - "traefik.http.routers.traefik-secure.service=api@internal"
-      - "traefik.http.routers.traefik-secure.middlewares=auth,dashboard-strip"
-
+      - "traefik.http.routers.traefik-secure.middlewares=auth"
+      
       # Basic auth middleware
       - "traefik.http.middlewares.auth.basicauth.users=admin:$$apr1$$rbuNiNkt$$pDq6zaTXobm0LmS7JpyxR."
   app:
