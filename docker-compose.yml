@@ -13,21 +13,25 @@ services:
       - "80:80"
       - "443:443"
     environment:
-      - LETSENCRYPT_EMAIL=${LETSENCRYPT_EMAIL}
+      LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL}
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
-      - ./traefik-data/traefik.yml:/traefik.yml:ro
-      - ./traefik-data/acme.json:/acme.json
-      - ./traefik-data/config.yml:/config.yml:ro
+      - ./traefik-data/traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./traefik-data/config.yml:/etc/traefik/config.yml:ro
+      - ./traefik-data/acme.json:/etc/traefik/acme.json
+
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.traefik.entrypoints=http"
-      - "traefik.http.routers.traefik.rule=Host(`traefik.${DOMAIN}`)"
-      - "traefik.http.middlewares.traefik-auth.basicauth.users=${TRAEFIK_DASHBOARD_CREDENTIALS}"
+
       - "traefik.http.middlewares.traefik-https-redirect.redirectscheme.scheme=https"
-      - "traefik.http.middlewares.sslheader.headers.customrequestheaders.X-Forwarded-Proto=https"
+      - "traefik.http.routers.traefik.entrypoints=http"
       - "traefik.http.routers.traefik.middlewares=traefik-https-redirect"
+      - "traefik.http.routers.traefik.rule=Host(`traefik.${DOMAIN}`)"
+
+      - "traefik.http.middlewares.traefik-auth.basicauth.users=${TRAEFIK_DASHBOARD_CREDENTIALS}"
+      - "traefik.http.middlewares.sslheader.headers.customrequestheaders.X-Forwarded-Proto=https"
+
       - "traefik.http.routers.traefik-secure.entrypoints=https"
       - "traefik.http.routers.traefik-secure.rule=Host(`traefik.${DOMAIN}`)"
       - "traefik.http.routers.traefik-secure.middlewares=traefik-auth"
@@ -44,22 +48,28 @@ services:
     networks:
       - proxy
     environment:
-      - DATABASE_URL=${DATABASE_URL}
-      - PORT=8080
-      - NODE_ENV=production
-      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
-      - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+      DATABASE_URL: ${DATABASE_URL}
+      PORT: 8080
+      NODE_ENV: production
+      NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+
     labels:
       - "traefik.enable=true"
+
+      # HTTP → HTTPS redirect for app
+      - "traefik.http.middlewares.app-https-redirect.redirectscheme.scheme=https"
       - "traefik.http.routers.app.entrypoints=http"
       - "traefik.http.routers.app.rule=Host(`api.${DOMAIN}`)"
-      - "traefik.http.middlewares.app-https-redirect.redirectscheme.scheme=https"
       - "traefik.http.routers.app.middlewares=app-https-redirect"
+
+      # HTTPS router
       - "traefik.http.routers.app-secure.entrypoints=https"
       - "traefik.http.routers.app-secure.rule=Host(`api.${DOMAIN}`)"
       - "traefik.http.routers.app-secure.tls=true"
       - "traefik.http.routers.app-secure.tls.certresolver=letsencrypt"
       - "traefik.http.routers.app-secure.service=app"
+
       - "traefik.http.services.app.loadbalancer.server.port=8080"
       - "traefik.docker.network=proxy"
 
