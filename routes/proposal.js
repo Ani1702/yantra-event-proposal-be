@@ -163,9 +163,9 @@ router.post('/', authenticateToken, async (req, res) => {
     // Conditional validation based on event type
     if (type === 'tech_competition' || type === 'hackathon') {
       if (!description || !competition_structure || !competition_rules || 
-          !judgement_criteria || !team_size) {
+          !judgement_criteria || !faqs || !team_size) {
         return res.status(400).json({ 
-          message: 'Competition/Hackathon requires description, structure, rules, judgement criteria, and team size' 
+          message: 'Competition/Hackathon requires description, structure, rules, judgement criteria, FAQs, and team size' 
         });
       }
     }
@@ -233,7 +233,12 @@ router.post('/', authenticateToken, async (req, res) => {
     });
   } catch (error) {
     console.error('Error creating proposal:', error);
-    res.status(500).json({ message: 'Error submitting proposal' });
+    console.error('Error details:', error.message);
+    console.error('Error stack:', error.stack);
+    res.status(500).json({ 
+      message: 'Error submitting proposal',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
   }
 });
 
