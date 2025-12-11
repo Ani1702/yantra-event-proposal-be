@@ -27,8 +27,10 @@ model Proposal {
   collaborating_cc         String?
   preferred_venue          String
   
+  // Common field for all event types
+  description              String?  @db.Text
+  
   // Tech Competition & Hackathon fields
-  competition_description  String?  @db.Text
   competition_structure    String?  @db.Text
   competition_rules        String?  @db.Text
   judgement_criteria       String?  @db.Text
@@ -36,12 +38,10 @@ model Proposal {
   team_size                String?
   
   // Workshop fields
-  workshop_description     String?  @db.Text
   workshop_outcome         String?  @db.Text
   workshop_type            String?
   
   // Tech Talk fields
-  tech_talk_description    String?  @db.Text
   speaker_name             String?
   
   // Eligibility criteria

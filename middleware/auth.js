@@ -34,7 +34,7 @@ const authenticateToken = async (req, res, next) => {
       });
     }
 
-    if (!email.endsWith('@vitstudent.ac.in') && !email.endsWith('@vitstudent')) {
+    if (!email.endsWith('@vitstudent.ac.in') && !email.endsWith('@vit.ac.in')) {
       return res.status(403).json({
         success: false,
         message: 'Access denied: Only VIT student emails are allowed'

@@ -76,19 +76,18 @@ router.post('/', authenticateToken, async (req, res) => {
       poc_contact,
       collaborating_cc,
       preferred_venue,
+      // Common field for all event types
+      description,
       // Tech Competition & Hackathon fields
-      competition_description,
       competition_structure,
       competition_rules,
       judgement_criteria,
       faqs,
       team_size,
       // Workshop fields
-      workshop_description,
       workshop_outcome,
       workshop_type,
       // Tech Talk fields
-      tech_talk_description,
       speaker_name,
       // Eligibility criteria
       eligibility_first_year,
@@ -136,7 +135,7 @@ router.post('/', authenticateToken, async (req, res) => {
 
     // Conditional validation based on event type
     if (type === 'tech_competition' || type === 'hackathon') {
-      if (!competition_description || !competition_structure || !competition_rules || 
+      if (!description || !competition_structure || !competition_rules || 
           !judgement_criteria || !team_size) {
         return res.status(400).json({ 
           message: 'Competition/Hackathon requires description, structure, rules, judgement criteria, and team size' 
@@ -145,7 +144,7 @@ router.post('/', authenticateToken, async (req, res) => {
     }
 
     if (type === 'workshop') {
-      if (!workshop_description || !workshop_outcome || !workshop_type) {
+      if (!description || !workshop_outcome || !workshop_type) {
         return res.status(400).json({ 
           message: 'Workshop requires description, outcome, and type' 
         });
@@ -153,7 +152,7 @@ router.post('/', authenticateToken, async (req, res) => {
     }
 
     if (type === 'tech_talk') {
-      if (!tech_talk_description || !speaker_name) {
+      if (!description || !speaker_name) {
         return res.status(400).json({ 
           message: 'Tech Talk requires description and speaker name' 
         });
@@ -179,19 +178,18 @@ router.post('/', authenticateToken, async (req, res) => {
         poc_contact,
         collaborating_cc: collaborating_cc || null,
         preferred_venue,
+        // Common field for all event types
+        description: description || null,
         // Tech Competition & Hackathon fields
-        competition_description: competition_description || null,
         competition_structure: competition_structure || null,
         competition_rules: competition_rules || null,
         judgement_criteria: judgement_criteria || null,
         faqs: faqs || null,
         team_size: team_size || null,
         // Workshop fields
-        workshop_description: workshop_description || null,
         workshop_outcome: workshop_outcome || null,
         workshop_type: workshop_type || null,
         // Tech Talk fields
-        tech_talk_description: tech_talk_description || null,
         speaker_name: speaker_name || null,
         // Eligibility criteria
         eligibility_first_year: eligibility_first_year || false,
