@@ -47,6 +47,8 @@ services:
       - DATABASE_URL=${DATABASE_URL}
       - PORT=8080
       - NODE_ENV=production
+      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
+      - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.app.entrypoints=http"
