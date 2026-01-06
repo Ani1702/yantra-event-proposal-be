@@ -15,7 +15,7 @@ app.get('/', (req, res) => {
   res.json({ message: 'Yantra Event Proposal Backend API' });
 });
 
-app.use('/api/proposal', proposalRoutes);
+// app.use('/api/proposal', proposalRoutes);
 
 app.use((req, res) => {
   res.status(404).json({
