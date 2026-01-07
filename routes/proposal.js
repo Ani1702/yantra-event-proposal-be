@@ -107,6 +107,7 @@ router.get('/admin/all-submissions', authenticateToken, async (req, res) => {
         id: p.id, // Added ID for status updates
         event_name: p.event_title,
         held_by: p.cc_name,
+        collaborating_cc: p.collaborating_cc,
         type: p.type,
         status: p.status, // Added status field
         description: p.description,
