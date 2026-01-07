@@ -51,6 +51,7 @@ model Proposal {
   eligibility_fourth_year  Boolean  @default(false)
   
   submitted_by             String
+  status                   ProposalStatus @default(pending)
   created_at               DateTime @default(now())
   updated_at               DateTime @updatedAt
 
@@ -62,4 +63,11 @@ enum EventType {
   hackathon
   workshop
   tech_talk
+}
+
+enum ProposalStatus {
+  pending
+  approved
+  rejected
+  under_consideration
 }

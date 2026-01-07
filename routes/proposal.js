@@ -104,9 +104,11 @@ router.get('/admin/all-submissions', authenticateToken, async (req, res) => {
       }
 
       return {
+        id: p.id, // Added ID for status updates
         event_name: p.event_title,
         held_by: p.cc_name,
         type: p.type,
+        status: p.status, // Added status field
         description: p.description,
         ...structureDetails,
         duration: {
@@ -117,7 +119,16 @@ router.get('/admin/all-submissions', authenticateToken, async (req, res) => {
           is_overnight: p.is_overnight
         },
         capacity: p.expected_capacity,
-        preferred_venue: p.preferred_venue
+        preferred_venue: p.preferred_venue,
+        poc: {
+          name: p.poc_name,
+          reg_no: p.poc_registration_number,
+          contact: p.poc_contact
+        },
+        financials: {
+          expected_sponsorship: p.expected_sponsorship,
+          expected_prize_money: p.expected_prize_money
+        }
       };
     });
 
@@ -478,5 +489,109 @@ router.get('/:id', authenticateToken, async (req, res) => {
 //     });
 //   }
 // });
+
+// Update proposal status (admin only)
+router.put('/admin/proposal/:id/status', authenticateToken, async (req, res) => {
+  try {
+    // Get admin emails from environment variable
+    const adminEmails = (process.env.ADMIN_EMAILS || '').split(',').map(email => email.trim());
+
+    // Check if user is authorized
+    if (!adminEmails.includes(req.user.email)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied. Authorized personnel only.'
+      });
+    }
+
+    const { status } = req.body;
+    const validStatuses = ['pending', 'approved', 'rejected', 'under_consideration'];
+
+    if (!validStatuses.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid status'
+      });
+    }
+
+    const updatedProposal = await prisma.proposal.update({
+      where: {
+        id: req.params.id
+      },
+      data: {
+        status
+      }
+    });
+
+    res.json({
+      success: true,
+      message: 'Proposal status updated successfully',
+      data: updatedProposal
+    });
+  } catch (error) {
+    console.error('Error updating proposal status:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error updating proposal status'
+    });
+  }
+});
+
+// Update proposal logistics (admin only)
+router.put('/admin/proposal/:id/logistics', authenticateToken, async (req, res) => {
+  try {
+    // Get admin emails from environment variable
+    const adminEmails = (process.env.ADMIN_EMAILS || '').split(',').map(email => email.trim());
+
+    // Check if user is authorized
+    if (!adminEmails.includes(req.user.email)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied. Authorized personnel only.'
+      });
+    }
+
+    const {
+      event_start_date,
+      event_start_time,
+      event_end_date,
+      event_end_time,
+      preferred_venue
+    } = req.body;
+
+    // Validate required fields
+    if (!event_start_date || !event_start_time || !event_end_date || !event_end_time || !preferred_venue) {
+      return res.status(400).json({
+        success: false,
+        message: 'All logistics fields are required'
+      });
+    }
+
+    const updatedProposal = await prisma.proposal.update({
+      where: {
+        id: req.params.id
+      },
+      data: {
+        event_start_date,
+        event_start_time,
+        event_end_date,
+        event_end_time,
+        preferred_venue
+      }
+    });
+
+    res.json({
+      success: true,
+      message: 'Proposal logistics updated successfully',
+      data: updatedProposal
+    });
+  } catch (error) {
+    console.error('Error updating proposal logistics:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error updating proposal logistics'
+    });
+  }
+});
 
 module.exports = router;
