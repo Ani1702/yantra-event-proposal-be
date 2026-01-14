@@ -51,6 +51,7 @@ model Proposal {
   eligibility_fourth_year  Boolean  @default(false)
   
   submitted_by             String
+  logo_url                 String?
   status                   ProposalStatus @default(pending)
   created_at               DateTime @default(now())
   updated_at               DateTime @updatedAt

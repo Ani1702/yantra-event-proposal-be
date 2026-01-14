@@ -110,6 +110,7 @@ router.get('/admin/all-submissions', authenticateToken, async (req, res) => {
         collaborating_cc: p.collaborating_cc,
         type: p.type,
         status: p.status, // Added status field
+        logo_url: p.logo_url,
         description: p.description,
         ...structureDetails,
         duration: {
@@ -591,6 +592,100 @@ router.put('/admin/proposal/:id/logistics', authenticateToken, async (req, res) 
     res.status(500).json({
       success: false,
       message: 'Error updating proposal logistics'
+    });
+  }
+});
+
+// Upload logo
+router.post('/upload-logo', authenticateToken, async (req, res) => {
+  try {
+    const { proposalId, logoUrl } = req.body;
+
+    if (!proposalId || !logoUrl) {
+      return res.status(400).json({
+        success: false,
+        message: 'Proposal ID and Logo URL are required'
+      });
+    }
+
+    const proposal = await prisma.proposal.findUnique({
+      where: { id: proposalId }
+    });
+
+    if (!proposal) {
+      return res.status(404).json({
+        success: false,
+        message: 'Proposal not found'
+      });
+    }
+
+    if (proposal.submitted_by !== req.user.email) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not authorized to update this proposal'
+      });
+    }
+
+    const updatedProposal = await prisma.proposal.update({
+      where: { id: proposalId },
+      data: { logo_url: logoUrl }
+    });
+
+    res.json({
+      success: true,
+      message: 'Logo uploaded successfully',
+      data: updatedProposal
+    });
+  } catch (error) {
+    console.error('Error uploading logo:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error uploading logo'
+    });
+  }
+});
+
+// Show logo
+router.get('/show-logo', authenticateToken, async (req, res) => {
+  try {
+    const { proposalId } = req.query;
+
+    if (!proposalId) {
+      return res.status(400).json({
+        success: false,
+        message: 'Proposal ID is required'
+      });
+    }
+
+    const proposal = await prisma.proposal.findUnique({
+      where: { id: proposalId }
+    });
+
+    if (!proposal) {
+      return res.status(404).json({
+        success: false,
+        message: 'Proposal not found'
+      });
+    }
+
+    // Allow owner or admin to view
+    const adminEmails = (process.env.ADMIN_EMAILS || '').split(',').map(email => email.trim());
+    if (proposal.submitted_by !== req.user.email && !adminEmails.includes(req.user.email)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied'
+      });
+    }
+
+    res.json({
+      success: true,
+      logoUrl: proposal.logo_url
+    });
+  } catch (error) {
+    console.error('Error fetching logo:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching logo'
     });
   }
 });
