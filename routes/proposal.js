@@ -1,9 +1,9 @@
 const express = require('express');
-const { PrismaClient } = require('@prisma/client');
+
 const { authenticateToken } = require('../middleware/auth');
 
 const router = express.Router();
-const prisma = new PrismaClient();
+const prisma = require('../config/prisma');
 
 // Get all proposals (admin) or user's own proposals
 // router.get('/', authenticateToken, async (req, res) => {
@@ -28,7 +28,6 @@ const prisma = new PrismaClient();
 //   }
 // });
 
-// Get proposals submitted by the authenticated user
 router.get('/my-proposals', authenticateToken, async (req, res) => {
   try {
     const proposals = await prisma.proposal.findMany({
