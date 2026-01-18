@@ -1,4 +1,5 @@
 const express = require('express');
+const Fuse = require('fuse.js');
 
 const router = express.Router();
 const prisma = require('../config/prisma');
@@ -14,16 +15,10 @@ router.get('/events', async (req, res) => {
             team_size,
         } = req.query;
 
+        
         const where = {
             status: 'pending' || 'approved'
         };
-
-        if (search) {
-            where.OR = [
-                { cc_name: { contains: search, mode: 'insensitive' } },
-                { event_title: { contains: search, mode: 'insensitive' } }
-            ];
-        }
 
         if (date) {
             where.event_start_date = date;
@@ -43,12 +38,26 @@ router.get('/events', async (req, res) => {
             where.team_size = { contains: team_size, mode: 'insensitive' };
         }
 
-        const events = await prisma.proposal.findMany({
+        let events = await prisma.proposal.findMany({
             where,
             orderBy: {
                 event_start_date: 'asc'
             }
         });
+
+        if (search) {
+            const options = {
+                keys: ['event_title', 'cc_name'],
+                threshold: 0.4, 
+                includeScore: true
+            };
+
+            const fuse = new Fuse(events, options);
+            const result = fuse.search(search);
+
+         
+            events = result.map(res => res.item);
+        }
 
         res.json({
             success: true,
