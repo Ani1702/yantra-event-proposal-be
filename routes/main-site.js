@@ -42,26 +42,56 @@ router.get('/events', async (req, res) => {
             where.team_size = { contains: team_size, mode: 'insensitive' };
         }
 
-        // Fields to select
         const select = {
             id: true,
             logo_url: true,
-            event_title: true, 
+            event_title: true,
             cc_name: true,
-            type: true,        
+            type: true,
             event_start_date: true,
             event_end_date: true,
             description: true,
             duration: true,
-            preferred_venue: true, 
+            preferred_venue: true,
             team_size: true
         };
 
         let events = [];
         let totalCount = 0;
 
-        if (search) {
-        
+        const hasFilters = search || date || type || min_capacity || max_capacity || team_size;
+
+        if (!hasFilters) {
+            // 1. Fetch all matching IDs
+            const allIds = await prisma.proposal.findMany({
+                where,
+                select: { id: true }
+            });
+
+            totalCount = allIds.length;
+
+            // 2. Shuffle IDs (Fisher-Yates Shuffle)
+            for (let i = allIds.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [allIds[i], allIds[j]] = [allIds[j], allIds[i]];
+            }
+
+            // 3. Slice for pagination
+            const pagedIds = allIds.slice(offset, offset + limit).map(item => item.id);
+
+            // 4. Fetch details for these IDs
+            const fetchedEvents = await prisma.proposal.findMany({
+                where: {
+                    id: { in: pagedIds }
+                },
+                select
+            });
+
+            // 5. Restore random order (database return order is not guaranteed)
+            events = pagedIds.map(id => fetchedEvents.find(e => e.id === id)).filter(Boolean);
+
+        } else if (search) {
+
             const allFilteredEvents = await prisma.proposal.findMany({
                 where,
                 select,
@@ -86,7 +116,7 @@ router.get('/events', async (req, res) => {
             events = fusedEvents.slice(offset, offset + limit);
 
         } else {
-            
+
             totalCount = await prisma.proposal.count({ where });
 
             events = await prisma.proposal.findMany({
@@ -100,7 +130,7 @@ router.get('/events', async (req, res) => {
             });
         }
 
-   
+
         const mappedEvents = events.map(e => ({
             id: e.id,
             logo_link: e.logo_url,

@@ -52,4 +52,15 @@ const authenticateToken = async (req, res, next) => {
   }
 };
 
-module.exports = { authenticateToken };
+const requireAdmin = (req, res, next) => {
+  const adminEmails = (process.env.ADMIN_EMAILS || '').split(',').map(email => email.trim());
+  if (!req.user || !adminEmails.includes(req.user.email)) {
+    return res.status(403).json({
+      success: false,
+      message: 'Access denied. Authorized personnel only.'
+    });
+  }
+  next();
+};
+
+module.exports = { authenticateToken, requireAdmin };

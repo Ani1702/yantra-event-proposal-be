@@ -4,6 +4,7 @@ require('dotenv').config();
 
 const proposalRoutes = require('./routes/proposal');
 const mainSiteRoutes = require('./routes/main-site');
+const adminRoutes = require('./routes/admin');
 
 const app = express();
 const PORT = process.env.PORT || 8080;
@@ -18,6 +19,7 @@ app.get('/', (req, res) => {
 
 app.use('/api/proposal', proposalRoutes);
 app.use('/api', mainSiteRoutes);
+app.use('/api/admin', adminRoutes);
 
 app.use((req, res) => {
   res.status(404).json({
