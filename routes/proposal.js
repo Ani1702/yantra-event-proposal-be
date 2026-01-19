@@ -327,47 +327,47 @@ router.get('/my-proposals', authenticateToken, async (req, res) => {
 //   }
 // });
 
-router.delete('/:id', authenticateToken, async (req, res) => {
-  try {
-    const proposal = await prisma.proposal.findUnique({
-      where: {
-        id: req.params.id
-      }
-    });
+// router.delete('/:id', authenticateToken, async (req, res) => {
+//   try {
+//     const proposal = await prisma.proposal.findUnique({
+//       where: {
+//         id: req.params.id
+//       }
+//     });
 
-    if (!proposal) {
-      return res.status(404).json({
-        success: false,
-        message: 'Proposal not found'
-      });
-    }
+//     if (!proposal) {
+//       return res.status(404).json({
+//         success: false,
+//         message: 'Proposal not found'
+//       });
+//     }
 
-    // Check if the user is the owner of the proposal
-    if (proposal.submitted_by !== req.user.email) {
-      return res.status(403).json({
-        success: false,
-        message: 'You are not authorized to delete this proposal'
-      });
-    }
+//     // Check if the user is the owner of the proposal
+//     if (proposal.submitted_by !== req.user.email) {
+//       return res.status(403).json({
+//         success: false,
+//         message: 'You are not authorized to delete this proposal'
+//       });
+//     }
 
-    await prisma.proposal.delete({
-      where: {
-        id: req.params.id
-      }
-    });
+//     await prisma.proposal.delete({
+//       where: {
+//         id: req.params.id
+//       }
+//     });
 
-    res.json({
-      success: true,
-      message: 'Proposal deleted successfully'
-    });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({
-      success: false,
-      message: 'Error deleting proposal'
-    });
-  }
-});
+//     res.json({
+//       success: true,
+//       message: 'Proposal deleted successfully'
+//     });
+//   } catch (error) {
+//     console.error(error);
+//     res.status(500).json({
+//       success: false,
+//       message: 'Error deleting proposal'
+//     });
+//   }
+// });
 
 router.get('/:id', authenticateToken, async (req, res) => {
   try {
