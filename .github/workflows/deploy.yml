@@ -1,0 +1,56 @@
+name: "Deploy to Oracle Cloud"
+on: 
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+      
+      - name: Deploy to Oracle Cloud
+        run: |
+          echo "Deploying to Oracle Cloud..."
+          ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'
+          echo "Navigating to devboard-backend and pulling latest changes..."
+          cd devboard-backend
+          git pull
+          
+          echo "Building Docker images..."
+          docker compose build
+          
+          echo "Stopping existing services..."
+          docker compose down
+          
+          echo "Starting services with newly built images..."
+          docker compose up -d
+          
+          echo "Cleaning up unused images..."
+          docker image prune -f
+          EOF
+      
+      - name: Cleanup SSH
+        if: always()
+        run: |
+          rm -f ~/.ssh/id_rsa
+      
+      - name: Notify Deployment Success
+        run: |
+          cat << 'EOF'
+          Deployment to Oracle Cloud completed successfully.
+           _____            _                    _ 
+          |  __ \          | |                  | |
+          | |  | | ___ _ __| | ___  _   _  ___  __| |
+          | |  | |/ _ \ '_ \ |/ _ \| | | |/ _ \/ _` |
+          | |__| |  __/ |_) | | (_) | |_| |  __/ (_| |
+          |_____/ \___| .__/|_|\___/ \__, |\___|\__,_|
+                      | |            __/ |           
+                      |_|           |___/            
+          EOF
