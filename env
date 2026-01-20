@@ -1,0 +1,6 @@
+NEXT_PUBLIC_SUPABASE_URL=https://yidgnunmaxuxyjwhpnyg.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpZGdudW5tYXh1eHlqd2hwbnlnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjIxNDg2OTcsImV4cCI6MjA3NzcyNDY5N30.UwGatpiWzN3XV0zHsw5DTKLikFi59W_1r59ONv9NuuA
+# NEXT_PUBLIC_BACKEND_URL=https://yantra-event-proposal-be.onrender.com
+# NEXT_PUBLIC_BACKEND_URL=http://localhost:8080
+NEXT_PUBLIC_BACKEND_URL=https://yantra.varshith.tech
+

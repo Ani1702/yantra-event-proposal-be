@@ -15,8 +15,8 @@ jobs:
         run: |
           echo "Deploying to Oracle Cloud..."
           ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'
-          echo "Navigating to devboard-backend and pulling latest changes..."
-          cd devboard-backend
+          echo "Navigating to yantra-event-proposal-be and pulling latest changes..."
+          cd yantra-event-proposal-be
           git pull
           
           echo "Building Docker images..."
