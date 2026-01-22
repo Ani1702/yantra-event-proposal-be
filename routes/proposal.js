@@ -280,7 +280,6 @@ router.put('/:id', authenticateToken, async (req, res) => {
         id: req.params.id
       },
       data: {
-        cc_name,
         type,
         event_title,
         expected_capacity: expected_capacity ? parseInt(expected_capacity) : proposal.expected_capacity,
