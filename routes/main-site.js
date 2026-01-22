@@ -21,7 +21,7 @@ router.get('/events', async (req, res) => {
         const offset = (pageNum - 1) * limit;
 
         const where = {
-            status: 'pending' || 'approved'
+            status: {}
         };
 
         if (date) {

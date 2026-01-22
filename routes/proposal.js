@@ -213,119 +213,112 @@ router.get('/my-proposals', authenticateToken, async (req, res) => {
 //   }
 // });
 
-// // Update a proposal
-// router.put('/:id', authenticateToken, async (req, res) => {
-//   try {
-//     const proposal = await prisma.proposal.findUnique({
-//       where: {
-//         id: req.params.id
-//       }
-//     });
+// Update a proposal
+router.put('/:id', authenticateToken, async (req, res) => {
+  try {
+    const proposal = await prisma.proposal.findUnique({
+      where: {
+        id: req.params.id
+      }
+    });
 
-//     if (!proposal) {
-//       return res.status(404).json({
-//         success: false,
-//         message: 'Proposal not found'
-//       });
-//     }
+    if (!proposal) {
+      return res.status(404).json({
+        success: false,
+        message: 'Proposal not found'
+      });
+    }
 
-//     // Check if the user is the owner of the proposal
-//     if (proposal.submitted_by !== req.user.email) {
-//       return res.status(403).json({
-//         success: false,
-//         message: 'You are not authorized to update this proposal'
-//       });
-//     }
+    // Check if the user is the owner of the proposal
+    if (proposal.submitted_by !== req.user.email) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not authorized to update this proposal'
+      });
+    }
 
-//     const {
-//       cc_name,
-//       type,
-//       event_title,
-//       expected_capacity,
-//       duration,
-//       event_start_date,
-//       event_start_time,
-//       event_end_date,
-//       event_end_time,
-//       expected_sponsorship,
-//       expected_prize_money,
-//       is_overnight,
-//       poc_name,
-//       poc_registration_number,
-//       poc_contact,
-//       collaborating_cc,
-//       preferred_venue,
-//       description,
-//       competition_structure,
-//       competition_rules,
-//       judgement_criteria,
-//       faqs,
-//       team_size,
-//       workshop_outcome,
-//       workshop_type,
-//       speaker_name,
-//       eligibility_first_year,
-//       eligibility_second_year,
-//       eligibility_third_year,
-//       eligibility_fourth_year,
-//     } = req.body;
+    const {
+      cc_name,
+      type,
+      event_title,
+      expected_capacity,
+      duration,
+      event_start_date,
+      event_start_time,
+      event_end_date,
+      event_end_time,
+      expected_sponsorship,
+      expected_prize_money,
+      is_overnight,
+      poc_name,
+      poc_registration_number,
+      poc_contact,
+      collaborating_cc,
+      preferred_venue,
+      description,
+      competition_structure,
+      competition_rules,
+      judgement_criteria,
+      faqs,
+      team_size,
+      workshop_outcome,
+      workshop_type,
+      speaker_name,
+      eligibility_first_year,
+      eligibility_second_year,
+      eligibility_third_year,
+      eligibility_fourth_year,
+    } = req.body;
 
-//     // Validate contact number if provided
-//     if (poc_contact && !/^\d{10}$/.test(poc_contact)) {
-//       return res.status(400).json({ message: 'Contact number must be 10 digits' });
-//     }
+    // Validate contact number if provided
+    if (poc_contact && !/^\d{10}$/.test(poc_contact)) {
+      return res.status(400).json({ message: 'Contact number must be 10 digits' });
+    }
 
-//     const updatedProposal = await prisma.proposal.update({
-//       where: {
-//         id: req.params.id
-//       },
-//       data: {
-//         cc_name,
-//         type,
-//         event_title,
-//         expected_capacity: expected_capacity ? parseInt(expected_capacity) : proposal.expected_capacity,
-//         duration: duration ? parseInt(duration) : proposal.duration,
-//         event_start_date,
-//         event_start_time,
-//         event_end_date,
-//         event_end_time,
-//         expected_sponsorship: expected_sponsorship ? parseInt(expected_sponsorship) : proposal.expected_sponsorship,
-//         expected_prize_money: expected_prize_money ? parseInt(expected_prize_money) : null,
-//         is_overnight: is_overnight !== undefined ? is_overnight : proposal.is_overnight,
-//         poc_name,
-//         poc_registration_number,
-//         poc_contact,
-//         collaborating_cc: collaborating_cc || null,
-//         preferred_venue,
-//         description: description || null,
-//         competition_structure: competition_structure || null,
-//         competition_rules: competition_rules || null,
-//         judgement_criteria: judgement_criteria || null,
-//         faqs: faqs || null,
-//         team_size: team_size || null,
-//         workshop_outcome: workshop_outcome || null,
-//         workshop_type: workshop_type || null,
-//         speaker_name: speaker_name || null,
-//         eligibility_first_year: eligibility_first_year !== undefined ? eligibility_first_year : proposal.eligibility_first_year,
-//         eligibility_second_year: eligibility_second_year !== undefined ? eligibility_second_year : proposal.eligibility_second_year,
-//         eligibility_third_year: eligibility_third_year !== undefined ? eligibility_third_year : proposal.eligibility_third_year,
-//         eligibility_fourth_year: eligibility_fourth_year !== undefined ? eligibility_fourth_year : proposal.eligibility_fourth_year,
-//       },
-//     });
+    const updatedProposal = await prisma.proposal.update({
+      where: {
+        id: req.params.id
+      },
+      data: {
+        cc_name,
+        type,
+        event_title,
+        expected_capacity: expected_capacity ? parseInt(expected_capacity) : proposal.expected_capacity,
+        expected_sponsorship: expected_sponsorship ? parseInt(expected_sponsorship) : proposal.expected_sponsorship,
+        expected_prize_money: expected_prize_money ? parseInt(expected_prize_money) : null,
+        poc_name,
+        poc_registration_number,
+        poc_contact,
+        collaborating_cc: collaborating_cc || null,
+        description: description || null,
+        competition_structure: competition_structure || null,
+        competition_rules: competition_rules || null,
+        judgement_criteria: judgement_criteria || null,
+        faqs: faqs || null,
+        team_size: team_size || null,
+        workshop_outcome: workshop_outcome || null,
+        workshop_type: workshop_type || null,
+        speaker_name: speaker_name || null,
+        eligibility_first_year: eligibility_first_year !== undefined ? eligibility_first_year : proposal.eligibility_first_year,
+        eligibility_second_year: eligibility_second_year !== undefined ? eligibility_second_year : proposal.eligibility_second_year,
+        eligibility_third_year: eligibility_third_year !== undefined ? eligibility_third_year : proposal.eligibility_third_year,
+        eligibility_fourth_year: eligibility_fourth_year !== undefined ? eligibility_fourth_year : proposal.eligibility_fourth_year,
+      },
+    });
 
-//     res.json({
-//       success: true,
-//       message: 'Proposal updated successfully',
-//       data: updatedProposal
-//     });
-//   } catch (error) {
-//     console.error('Error updating proposal:', error);
-//     res.status(500).json({
-//       success: false,
-//       message: 'Error updating proposal'
-//     });
-//   }
-// });
+    res.json({
+      success: true,
+      message: 'Proposal updated successfully',
+      data: updatedProposal
+    });
+  } catch (error) {
+    console.error('Error updating proposal:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error updating proposal'
+    });
+  }
+});
 
 // router.delete('/:id', authenticateToken, async (req, res) => {
 //   try {
