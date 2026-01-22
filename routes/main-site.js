@@ -9,27 +9,49 @@ router.get('/events', async (req, res) => {
         const {
             search,
             date,
+            start_date,
+            end_date,
+            start_time,
+            end_time,
+            duration,
             type,
             min_capacity,
             max_capacity,
             team_size,
-            page = 1
+            page = 1,
+            limit = 10
         } = req.query;
 
-        const limit = 10;
+
+        const limitNum = parseInt(limit);
         const pageNum = parseInt(page);
-        const offset = (pageNum - 1) * limit;
+        const offset = (pageNum - 1) * limitNum;
 
         const where = {
-            status: {}
         };
 
         if (date) {
             where.event_start_date = date;
+        } else {
+            if (start_date) where.event_start_date = start_date;
+            if (end_date) where.event_end_date = end_date;
+        }
+
+        if (start_time) where.event_start_time = start_time;
+        if (end_time) where.event_end_time = end_time;
+
+        if (duration) {
+            where.duration = parseInt(duration);
         }
 
         if (type) {
-            where.type = type;
+            if (Array.isArray(type)) {
+                where.type = { in: type };
+            } else if (type.includes(',')) {
+                where.type = { in: type.split(',') };
+            } else {
+                where.type = type;
+            }
         }
 
         if (min_capacity || max_capacity) {
@@ -59,10 +81,10 @@ router.get('/events', async (req, res) => {
         let events = [];
         let totalCount = 0;
 
-        const hasFilters = search || date || type || min_capacity || max_capacity || team_size;
+        const hasFilters = search || date || start_date || end_date || start_time || end_time || duration || type || min_capacity || max_capacity || team_size;
 
         if (!hasFilters) {
-            // 1. Fetch all matching IDs
+
             const allIds = await prisma.proposal.findMany({
                 where,
                 select: { id: true }
@@ -70,16 +92,15 @@ router.get('/events', async (req, res) => {
 
             totalCount = allIds.length;
 
-            // 2. Shuffle IDs (Fisher-Yates Shuffle)
+
             for (let i = allIds.length - 1; i > 0; i--) {
                 const j = Math.floor(Math.random() * (i + 1));
                 [allIds[i], allIds[j]] = [allIds[j], allIds[i]];
             }
 
-            // 3. Slice for pagination
-            const pagedIds = allIds.slice(offset, offset + limit).map(item => item.id);
+            const pagedIds = allIds.slice(offset, offset + limitNum).map(item => item.id);
 
-            // 4. Fetch details for these IDs
+
             const fetchedEvents = await prisma.proposal.findMany({
                 where: {
                     id: { in: pagedIds }
@@ -87,7 +108,7 @@ router.get('/events', async (req, res) => {
                 select
             });
 
-            // 5. Restore random order (database return order is not guaranteed)
+
             events = pagedIds.map(id => fetchedEvents.find(e => e.id === id)).filter(Boolean);
 
         } else if (search) {
@@ -113,7 +134,7 @@ router.get('/events', async (req, res) => {
 
             totalCount = fusedEvents.length;
 
-            events = fusedEvents.slice(offset, offset + limit);
+            events = fusedEvents.slice(offset, offset + limitNum);
 
         } else {
 
@@ -126,7 +147,7 @@ router.get('/events', async (req, res) => {
                     event_start_date: 'asc'
                 },
                 skip: offset,
-                take: limit
+                take: limitNum
             });
         }
 
@@ -150,8 +171,8 @@ router.get('/events', async (req, res) => {
             pagination: {
                 total: totalCount,
                 page: pageNum,
-                limit: limit,
-                totalPages: Math.ceil(totalCount / limit)
+                limit: limitNum,
+                totalPages: Math.ceil(totalCount / limitNum)
             },
             data: mappedEvents
         });
