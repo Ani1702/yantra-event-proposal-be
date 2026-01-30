@@ -72,6 +72,8 @@ router.get('/events', async (req, res) => {
             type: true,
             event_start_date: true,
             event_end_date: true,
+            event_start_time: true,
+            event_end_time: true,
             description: true,
             duration: true,
             preferred_venue: true,
@@ -152,19 +154,66 @@ router.get('/events', async (req, res) => {
         }
 
 
-        const mappedEvents = events.map(e => ({
-            id: e.id,
-            logo_link: e.logo_url,
-            event_name: e.event_title,
-            cc_name: e.cc_name,
-            event_type: e.type,
-            start_date: e.event_start_date,
-            end_date: e.event_end_date,
-            description: e.description,
-            duration: e.duration,
-            venue: e.preferred_venue,
-            team_size: e.team_size
-        }));
+        const mappedEvents = events.map(e => {
+            let calculatedDuration = e.duration;
+            try {
+                // Helper to parse time string which might be 24h "HH:MM" or 12h "HH:MM AM/PM"
+                const parseDateTime = (dStr, tStr) => {
+                    if (!dStr || !tStr) return null;
+
+                    // Try direct ISO (works for 24h HH:MM)
+                    let attempt = new Date(`${dStr}T${tStr}`);
+                    if (!isNaN(attempt.getTime())) return attempt;
+
+                    // Handle 12h format manually
+                    const timeParts = tStr.match(/(\d+):(\d+)\s*(AM|PM)?/i);
+                    if (timeParts) {
+                        let hours = parseInt(timeParts[1]);
+                        let minutes = parseInt(timeParts[2]);
+                        let meridian = timeParts[3];
+
+                        if (meridian) {
+                            if (meridian.toUpperCase() === 'PM' && hours < 12) hours += 12;
+                            if (meridian.toUpperCase() === 'AM' && hours === 12) hours = 0;
+                        }
+
+                        const isoTime = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:00`;
+                        attempt = new Date(`${dStr}T${isoTime}`);
+                        if (!isNaN(attempt.getTime())) return attempt;
+                    }
+                    return null;
+                };
+
+                const start = parseDateTime(e.event_start_date, e.event_start_time);
+                const end = parseDateTime(e.event_end_date, e.event_end_time);
+
+                if (start && end) {
+                    const diffMs = end - start;
+                    const diffMinutes = Math.floor(diffMs / (1000 * 60));
+                    if (diffMinutes > 0) {
+                        calculatedDuration = diffMinutes;
+                    }
+                }
+            } catch (err) {
+                console.error("Error calculating duration for event:", e.id, err);
+            }
+
+            return {
+                id: e.id,
+                logo_link: e.logo_url,
+                event_name: e.event_title,
+                cc_name: e.cc_name,
+                event_type: e.type,
+                start_date: e.event_start_date,
+                end_date: e.event_end_date,
+                start_time: e.event_start_time,
+                end_time: e.event_end_time,
+                description: e.description,
+                duration: calculatedDuration / 60, // Using the calculated duration
+                venue: e.preferred_venue,
+                team_size: e.team_size
+            };
+        });
 
         res.json({
             success: true,
