@@ -8,53 +8,42 @@ datasource db {
 }
 
 model Proposal {
-  id                       String   @id @default(uuid())
-  cc_name                  String
-  type                     EventType
-  event_title              String
-  expected_capacity        Int
-  duration                 Int
-  event_start_date         String
-  event_start_time         String
-  event_end_date           String
-  event_end_time           String
-  expected_sponsorship     Int
-  expected_prize_money     Int?
-  is_overnight             Boolean  @default(false)
-  poc_name                 String
-  poc_registration_number  String
-  poc_contact              String
-  collaborating_cc         String?
-  preferred_venue          String
-  
-  // Common field for all event types
-  description              String?  @db.Text
-  
-  // Tech Competition & Hackathon fields
-  competition_structure    String?  @db.Text
-  competition_rules        String?  @db.Text
-  judgement_criteria       String?  @db.Text
-  faqs                     String?  @db.Text
-  team_size                String?
-  
-  // Workshop fields
-  workshop_outcome         String?  @db.Text
-  workshop_type            String?
-  
-  // Tech Talk fields
-  speaker_name             String?
-  
-  // Eligibility criteria
-  eligibility_first_year   Boolean  @default(false)
-  eligibility_second_year  Boolean  @default(false)
-  eligibility_third_year   Boolean  @default(false)
-  eligibility_fourth_year  Boolean  @default(false)
-  
-  submitted_by             String
-  logo_url                 String?
-  status                   ProposalStatus @default(pending)
-  created_at               DateTime @default(now())
-  updated_at               DateTime @updatedAt
+  id                      String         @id @default(uuid())
+  cc_name                 String
+  type                    EventType
+  event_title             String
+  expected_capacity       Int
+  created_at              DateTime       @default(now())
+  updated_at              DateTime       @updatedAt
+  submitted_by            String
+  duration                Int
+  collaborating_cc        String?
+  event_end_date          String
+  event_end_time          String
+  event_start_date        String
+  event_start_time        String
+  expected_prize_money    Int?
+  expected_sponsorship    Int
+  is_overnight            Boolean        @default(false)
+  poc_contact             String
+  poc_name                String
+  poc_registration_number String
+  competition_rules       String?
+  competition_structure   String?
+  eligibility_first_year  Boolean        @default(false)
+  eligibility_fourth_year Boolean        @default(false)
+  eligibility_second_year Boolean        @default(false)
+  eligibility_third_year  Boolean        @default(false)
+  faqs                    String?
+  judgement_criteria      String?
+  preferred_venue         String
+  speaker_name            String?
+  team_size               String?
+  workshop_outcome        String?
+  workshop_type           String?
+  description             String?
+  status                  ProposalStatus @default(pending)
+  logo_url                String?
 
   @@map("proposals")
 }
