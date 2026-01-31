@@ -1,264 +1,107 @@
 const express = require('express');
 const Fuse = require('fuse.js');
-
 const router = express.Router();
 const prisma = require('../config/prisma');
 
+const parseDateTime = (dateStr, timeStr) => {
+    if (!dateStr || !timeStr) return null;
+    let date = new Date(`${dateStr}T${timeStr}`);
+    if (!isNaN(date.getTime())) return date;
+
+    const match = timeStr.match(/(\d+):(\d+)\s*(AM|PM)?/i);
+    if (!match) return null;
+
+    let hours = parseInt(match[1]);
+    if (match[3]?.toUpperCase() === 'PM' && hours < 12) hours += 12;
+    if (match[3]?.toUpperCase() === 'AM' && hours === 12) hours = 0;
+
+    date = new Date(`${dateStr}T${hours.toString().padStart(2, '0')}:${match[2]}:00`);
+    return isNaN(date.getTime()) ? null : date;
+};
+
+const calcDuration = (e) => {
+    const start = parseDateTime(e.event_start_date, e.event_start_time);
+    const end = parseDateTime(e.event_end_date, e.event_end_time);
+    if (start && end && end > start) return (end - start) / 3600000;
+    return e.duration;
+};
+
+const SELECT = {
+    id: true, logo_url: true, event_title: true, cc_name: true, type: true,
+    event_start_date: true, event_end_date: true, event_start_time: true,
+    event_end_time: true, description: true, duration: true, preferred_venue: true, team_size: true
+};
+
 router.get('/events', async (req, res) => {
     try {
-        const {
-            search,
-            date,
-            start_date,
-            end_date,
-            start_time,
-            end_time,
-            duration,
-            type,
-            min_capacity,
-            max_capacity,
-            team_size,
-            page = 1,
-            limit = 10
-        } = req.query;
+        const { search, date, start_date, end_date, start_time, end_time, duration, type, min_capacity, max_capacity, team_size, page = 1, limit = 10 } = req.query;
+        const pageNum = parseInt(page), limitNum = parseInt(limit), offset = (pageNum - 1) * limitNum;
+        const durationFilter = duration ? parseInt(duration) : null;
 
-
-        const limitNum = parseInt(limit);
-        const pageNum = parseInt(page);
-        const offset = (pageNum - 1) * limitNum;
-
-        const where = {
-        };
-
-        if (date) {
-            where.event_start_date = date;
-        } else {
-            if (start_date) where.event_start_date = start_date;
-            if (end_date) where.event_end_date = end_date;
+        const where = { status: 'approved' };
+        if (date) where.event_start_date = date;
+        else {
+            if (start_date) where.event_start_date = { gte: start_date };
+            if (end_date) where.event_end_date = { lte: end_date };
         }
-
-        if (start_time) where.event_start_time = start_time;
-        if (end_time) where.event_end_time = end_time;
-
-        if (duration) {
-            where.duration = parseInt(duration);
-        }
-
+        if (start_time) where.event_start_time = { gte: start_time };
+        if (end_time) where.event_end_time = { lte: end_time };
         if (type) {
-            if (Array.isArray(type)) {
-                where.type = { in: type };
-            } else if (type.includes(',')) {
-                where.type = { in: type.split(',') };
-            } else {
-                where.type = type;
-            }
+            const types = Array.isArray(type) ? type : type.split(',');
+            where.type = types.length > 1 ? { in: types } : types[0];
         }
-
         if (min_capacity || max_capacity) {
             where.expected_capacity = {};
             if (min_capacity) where.expected_capacity.gte = parseInt(min_capacity);
             if (max_capacity) where.expected_capacity.lte = parseInt(max_capacity);
         }
-
-        if (team_size) {
-            where.team_size = { contains: team_size, mode: 'insensitive' };
-        }
-
-        const select = {
-            id: true,
-            logo_url: true,
-            event_title: true,
-            cc_name: true,
-            type: true,
-            event_start_date: true,
-            event_end_date: true,
-            event_start_time: true,
-            event_end_time: true,
-            description: true,
-            duration: true,
-            preferred_venue: true,
-            team_size: true
-        };
-
-        let events = [];
-        let totalCount = 0;
+        if (team_size) where.team_size = { contains: team_size, mode: 'insensitive' };
 
         const hasFilters = search || date || start_date || end_date || start_time || end_time || duration || type || min_capacity || max_capacity || team_size;
+        let events = [], totalCount = 0;
 
         if (!hasFilters) {
-
-            const allIds = await prisma.proposal.findMany({
-                where,
-                select: { id: true }
-            });
-
+            const allIds = await prisma.proposal.findMany({ where, select: { id: true } });
+            for (let i = allIds.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [allIds[i], allIds[j]] = [allIds[j], allIds[i]]; }
+            const pageIds = allIds.slice(offset, offset + limitNum).map(x => x.id);
+            const fetched = await prisma.proposal.findMany({ where: { id: { in: pageIds } }, select: SELECT });
+            events = pageIds.map(id => fetched.find(e => e.id === id)).filter(Boolean);
             totalCount = allIds.length;
-
-
-            for (let i = allIds.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [allIds[i], allIds[j]] = [allIds[j], allIds[i]];
-            }
-
-            const pagedIds = allIds.slice(offset, offset + limitNum).map(item => item.id);
-
-
-            const fetchedEvents = await prisma.proposal.findMany({
-                where: {
-                    id: { in: pagedIds }
-                },
-                select
-            });
-
-
-            events = pagedIds.map(id => fetchedEvents.find(e => e.id === id)).filter(Boolean);
-
-        } else if (search) {
-
-            const allFilteredEvents = await prisma.proposal.findMany({
-                where,
-                select,
-                orderBy: {
-                    event_start_date: 'asc'
-                }
-            });
-
-            const options = {
-                keys: ['event_title', 'cc_name'],
-                threshold: 0.4,
-                includeScore: true
-            };
-
-            const fuse = new Fuse(allFilteredEvents, options);
-            const result = fuse.search(search);
-
-            const fusedEvents = result.map(res => res.item);
-
-            totalCount = fusedEvents.length;
-
-            events = fusedEvents.slice(offset, offset + limitNum);
-
         } else {
-
-            totalCount = await prisma.proposal.count({ where });
-
-            events = await prisma.proposal.findMany({
-                where,
-                select,
-                orderBy: {
-                    event_start_date: 'asc'
-                },
-                skip: offset,
-                take: limitNum
-            });
-        }
-
-
-        const mappedEvents = events.map(e => {
-            let calculatedDuration = e.duration;
-            try {
-                // Helper to parse time string which might be 24h "HH:MM" or 12h "HH:MM AM/PM"
-                const parseDateTime = (dStr, tStr) => {
-                    if (!dStr || !tStr) return null;
-
-                    // Try direct ISO (works for 24h HH:MM)
-                    let attempt = new Date(`${dStr}T${tStr}`);
-                    if (!isNaN(attempt.getTime())) return attempt;
-
-                    // Handle 12h format manually
-                    const timeParts = tStr.match(/(\d+):(\d+)\s*(AM|PM)?/i);
-                    if (timeParts) {
-                        let hours = parseInt(timeParts[1]);
-                        let minutes = parseInt(timeParts[2]);
-                        let meridian = timeParts[3];
-
-                        if (meridian) {
-                            if (meridian.toUpperCase() === 'PM' && hours < 12) hours += 12;
-                            if (meridian.toUpperCase() === 'AM' && hours === 12) hours = 0;
-                        }
-
-                        const isoTime = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:00`;
-                        attempt = new Date(`${dStr}T${isoTime}`);
-                        if (!isNaN(attempt.getTime())) return attempt;
-                    }
-                    return null;
-                };
-
-                const start = parseDateTime(e.event_start_date, e.event_start_time);
-                const end = parseDateTime(e.event_end_date, e.event_end_time);
-
-                if (start && end) {
-                    const diffMs = end - start;
-                    const diffMinutes = Math.floor(diffMs / (1000 * 60));
-                    if (diffMinutes > 0) {
-                        calculatedDuration = diffMinutes;
-                    }
-                }
-            } catch (err) {
-                console.error("Error calculating duration for event:", e.id, err);
+            events = await prisma.proposal.findMany({ where, select: SELECT, orderBy: { event_start_date: 'asc' } });
+            if (search) {
+                const fuse = new Fuse(events, { keys: ['event_title', 'cc_name'], threshold: 0.4 });
+                events = fuse.search(search).map(r => r.item);
             }
-
-            return {
-                id: e.id,
-                logo_link: e.logo_url,
-                event_name: e.event_title,
-                cc_name: e.cc_name,
-                event_type: e.type,
-                start_date: e.event_start_date,
-                end_date: e.event_end_date,
-                start_time: e.event_start_time,
-                end_time: e.event_end_time,
-                description: e.description,
-                duration: calculatedDuration / 60, // Using the calculated duration
-                venue: e.preferred_venue,
-                team_size: e.team_size
-            };
-        });
+            if (durationFilter) events = events.filter(e => calcDuration(e) <= durationFilter);
+            totalCount = events.length;
+            events = events.slice(offset, offset + limitNum);
+        }
 
         res.json({
             success: true,
-            pagination: {
-                total: totalCount,
-                page: pageNum,
-                limit: limitNum,
-                totalPages: Math.ceil(totalCount / limitNum)
-            },
-            data: mappedEvents
+            pagination: { total: totalCount, page: pageNum, limit: limitNum, totalPages: Math.ceil(totalCount / limitNum) },
+            data: events.map(e => ({
+                id: e.id, logo_link: e.logo_url, event_name: e.event_title, cc_name: e.cc_name,
+                event_type: e.type, start_date: e.event_start_date, end_date: e.event_end_date,
+                start_time: e.event_start_time, end_time: e.event_end_time, description: e.description,
+                duration: calcDuration(e), venue: e.preferred_venue, team_size: e.team_size
+            }))
         });
     } catch (error) {
         console.error('Error fetching events:', error);
-        res.status(500).json({
-            success: false,
-            message: 'Error fetching events'
-        });
+        res.status(500).json({ success: false, message: 'Error fetching events' });
     }
 });
 
 router.get('/events/:id', async (req, res) => {
     try {
-        const event = await prisma.proposal.findUnique({
-            where: {
-                id: req.params.id
-            }
-        });
-
-        if (!event) {
-            return res.status(404).json({
-                success: false,
-                message: 'Event not found'
-            });
-        }
-
-        res.json({
-            success: true,
-            data: event
-        });
+        const event = await prisma.proposal.findUnique({ where: { id: req.params.id } });
+        if (!event) return res.status(404).json({ success: false, message: 'Event not found' });
+        res.json({ success: true, data: event });
     } catch (error) {
         console.error('Error fetching event:', error);
-        res.status(500).json({
-            success: false,
-            message: 'Error fetching event'
-        });
+        res.status(500).json({ success: false, message: 'Error fetching event' });
     }
 });
 
