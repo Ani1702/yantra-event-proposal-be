@@ -61,12 +61,57 @@ router.get('/events', async (req, res) => {
         let events = [], totalCount = 0;
 
         if (!hasFilters) {
-            const allIds = await prisma.proposal.findMany({ where, select: { id: true } });
-            for (let i = allIds.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [allIds[i], allIds[j]] = [allIds[j], allIds[i]]; }
-            const pageIds = allIds.slice(offset, offset + limitNum).map(x => x.id);
-            const fetched = await prisma.proposal.findMany({ where: { id: { in: pageIds } }, select: SELECT });
-            events = pageIds.map(id => fetched.find(e => e.id === id)).filter(Boolean);
-            totalCount = allIds.length;
+            // Fetch all events with titles for fixed ordering
+            const allEvents = await prisma.proposal.findMany({ where, select: { ...SELECT } });
+
+            const fixedPositions = {
+                'Hexathon': 4,
+                'ModelArena': 8,
+                'BattleCode': 13,
+                "DevSOC'26": 22
+            };
+
+           
+            const fixedEvents = {};
+            const otherEvents = [];
+
+            for (const event of allEvents) {
+                const title = event.event_title?.trim();
+                if (fixedPositions.hasOwnProperty(title)) {
+                    fixedEvents[title] = event;
+                } else {
+                    otherEvents.push(event);
+                }
+            }
+
+            const numFixed = Object.keys(fixedEvents).length;
+            const numOthers = otherEvents.length;
+            const maxFixedPos = Math.max(...Object.values(fixedPositions));
+            const totalSlots = Math.max(maxFixedPos + 1, numFixed + numOthers);
+
+            
+            const finalEvents = [];
+            const usedIndices = new Set();
+
+            for (const [title, pos] of Object.entries(fixedPositions)) {
+                if (fixedEvents[title] && pos < totalSlots) {
+                    finalEvents[pos] = fixedEvents[title];
+                    usedIndices.add(pos);
+                }
+            }
+
+            let otherIdx = 0;
+            for (let i = 0; i < totalSlots && otherIdx < otherEvents.length; i++) {
+                if (!usedIndices.has(i)) {
+                    finalEvents[i] = otherEvents[otherIdx];
+                    otherIdx++;
+                }
+            }
+
+            const cleanEvents = finalEvents.filter(e => e !== undefined);
+
+            totalCount = cleanEvents.length;
+            events = cleanEvents.slice(offset, offset + limitNum);
         } else {
             events = await prisma.proposal.findMany({ where, select: SELECT, orderBy: { event_start_date: 'asc' } });
             if (search) {
