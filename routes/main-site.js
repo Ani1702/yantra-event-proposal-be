@@ -29,12 +29,13 @@ const calcDuration = (e) => {
 const SELECT = {
     id: true, logo_url: true, event_title: true, cc_name: true, type: true,
     event_start_date: true, event_end_date: true, event_start_time: true,
-    event_end_time: true, description: true, duration: true, preferred_venue: true, team_size: true
+    event_end_time: true, description: true, duration: true, preferred_venue: true, team_size: true,
+    expected_prize_money: true, collaborating_cc: true
 };
 
 router.get('/events', async (req, res) => {
     try {
-        const { search, date, start_date, end_date, start_time, end_time, duration, type, min_capacity, max_capacity, team_size, page = 1, limit = 10 } = req.query;
+        const { search, date, start_date, end_date, start_time, end_time, duration, type, min_capacity, max_capacity, team_size, expected_prize_money, page = 1, limit = 10 } = req.query;
         const pageNum = parseInt(page), limitNum = parseInt(limit), offset = (pageNum - 1) * limitNum;
         const durationFilter = duration ? parseInt(duration) : null;
 
@@ -56,6 +57,7 @@ router.get('/events', async (req, res) => {
             if (max_capacity) where.expected_capacity.lte = parseInt(max_capacity);
         }
         if (team_size) where.team_size = { contains: team_size, mode: 'insensitive' };
+        if (expected_prize_money) where.expected_prize_money = { not: null };
 
         const hasFilters = search || date || start_date || end_date || start_time || end_time || duration || type || min_capacity || max_capacity || team_size;
         let events = [], totalCount = 0;
@@ -71,7 +73,7 @@ router.get('/events', async (req, res) => {
                 "DevSOC'26": 22
             };
 
-           
+
             const fixedEvents = {};
             const otherEvents = [];
 
@@ -89,7 +91,7 @@ router.get('/events', async (req, res) => {
             const maxFixedPos = Math.max(...Object.values(fixedPositions));
             const totalSlots = Math.max(maxFixedPos + 1, numFixed + numOthers);
 
-            
+
             const finalEvents = [];
             const usedIndices = new Set();
 
@@ -130,7 +132,8 @@ router.get('/events', async (req, res) => {
                 id: e.id, logo_link: e.logo_url, event_name: e.event_title, cc_name: e.cc_name,
                 event_type: e.type, start_date: e.event_start_date, end_date: e.event_end_date,
                 start_time: e.event_start_time, end_time: e.event_end_time, description: e.description,
-                duration: calcDuration(e), venue: e.preferred_venue, team_size: e.team_size
+                duration: calcDuration(e), venue: e.preferred_venue, team_size: e.team_size,
+                prize_money: e.expected_prize_money, collaborating_cc: e.collaborating_cc
             }))
         });
     } catch (error) {
@@ -141,9 +144,36 @@ router.get('/events', async (req, res) => {
 
 router.get('/events/:id', async (req, res) => {
     try {
-        const event = await prisma.proposal.findUnique({ where: { id: req.params.id } });
-        if (!event) return res.status(404).json({ success: false, message: 'Event not found' });
-        res.json({ success: true, data: event });
+        const e = await prisma.proposal.findUnique({ where: { id: req.params.id } });
+        if (!e) return res.status(404).json({ success: false, message: 'Event not found' });
+
+        const mappedEvent = {
+            id: e.id,
+            logo_link: e.logo_url,
+            event_name: e.event_title,
+            cc_name: e.cc_name,
+            collaborating_cc: e.collaborating_cc,
+            event_type: e.type,
+            start_date: e.event_start_date,
+            end_date: e.event_end_date,
+            start_time: e.event_start_time,
+            end_time: e.event_end_time,
+            description: e.description,
+            duration: calcDuration(e),
+            venue: e.preferred_venue,
+            team_size: e.team_size,
+            prize_money: e.expected_prize_money,
+            is_overnight: e.is_overnight,
+            competition_rules: e.competition_rules,
+            competition_structure: e.competition_structure,
+            judgement_criteria: e.judgement_criteria,
+            faqs: e.faqs,
+            speaker_name: e.speaker_name,
+            workshop_outcome: e.workshop_outcome,
+            workshop_type: e.workshop_type
+        };
+
+        res.json({ success: true, data: mappedEvent });
     } catch (error) {
         console.error('Error fetching event:', error);
         res.status(500).json({ success: false, message: 'Error fetching event' });
